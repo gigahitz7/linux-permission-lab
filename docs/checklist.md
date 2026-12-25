@@ -29,7 +29,7 @@ learner
 learner$ sudo mkdir /srv/practice
 learner$ sudo chown learner:learner /srv/practice
 learner$ ls -ld /srv/practice
-drwxr-xr-x 2 learner learner 4096 Dec 25 06:33 /srv/practice
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 /srv/practice
 learner$ sudo groupadd devteam
 learner$ sudo useradd -m -s /bin/bash -G devteam devuser
 learner$ sudo useradd -m -s /bin/bash guestuser
@@ -61,8 +61,8 @@ learner$ cd /srv/practice
 learner$ echo "지우지 마세요" > notice.txt
 learner$ chmod 444 notice.txt
 learner$ ls -ld . notice.txt
-drwxr-xr-x 2 learner learner 4096 Dec 25 06:33 .
--r--r--r-- 1 learner learner   20 Dec 25 06:33 notice.txt
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 .
+-r--r--r-- 1 learner learner   20 Dec 25 07:30 notice.txt
 learner$ rm -f notice.txt
 learner$ echo "종료 코드 $?"
 종료 코드 0
@@ -77,14 +77,14 @@ learner$ echo "지우지 마세요" > notice.txt
 learner$ chmod 444 notice.txt
 learner$ chmod 555 /srv/practice
 learner$ ls -ld . notice.txt
-dr-xr-xr-x 2 learner learner 4096 Dec 25 06:33 .
--r--r--r-- 1 learner learner   20 Dec 25 06:33 notice.txt
+dr-xr-xr-x 2 learner learner 4096 Dec 25 07:30 .
+-r--r--r-- 1 learner learner   20 Dec 25 07:30 notice.txt
 learner$ rm -f notice.txt
 rm: cannot remove 'notice.txt': Permission denied
 learner$ echo "종료 코드 $?"
 종료 코드 1
 learner$ ls -l notice.txt
--r--r--r-- 1 learner learner 20 Dec 25 06:33 notice.txt
+-r--r--r-- 1 learner learner 20 Dec 25 07:30 notice.txt
 ```
 
 쓰기 권한을 되돌리고 정리했습니다.
@@ -92,7 +92,7 @@ learner$ ls -l notice.txt
 ```text
 learner$ chmod 755 /srv/practice
 learner$ ls -ld /srv/practice
-drwxr-xr-x 2 learner learner 4096 Dec 25 06:33 /srv/practice
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 /srv/practice
 learner$ rm -f notice.txt
 ```
 
@@ -123,7 +123,7 @@ learner$ sudo mkdir /srv/practice/shared
 learner$ sudo chgrp devteam /srv/practice/shared
 learner$ sudo chmod 2770 /srv/practice/shared
 learner$ ls -ld /srv/practice/shared
-drwxrws--- 2 root devteam 4096 Dec 25 06:33 /srv/practice/shared
+drwxrws--- 2 root devteam 4096 Dec 25 07:30 /srv/practice/shared
 ```
 
 그룹 안 계정 `devuser`
@@ -136,7 +136,7 @@ devuser$ cat /srv/practice/shared/memo.txt
 팀 회의는 10시
 devuser$ ls -l /srv/practice/shared
 total 4
--rw-rw-r-- 1 devuser devteam 20 Dec 25 06:33 memo.txt
+-rw-rw-r-- 1 devuser devteam 20 Dec 25 07:30 memo.txt
 devuser$ exit
 logout
 ```
@@ -163,7 +163,7 @@ learner$ su - devuser
 Password: 
 devuser$ ls -l /srv/practice/shared
 total 4
--rw-rw-r-- 1 devuser devteam 20 Dec 25 06:33 memo.txt
+-rw-rw-r-- 1 devuser devteam 20 Dec 25 07:30 memo.txt
 devuser$ exit
 logout
 ```
@@ -176,15 +176,15 @@ logout
 
 ```text
 learner$ sleep 300 &
-[1] 17298
+[1] 21163
 learner$ sudo -b sleep 301
 learner$ ps -eo user:20,pid,args | grep "[s]leep 30"
-learner              17298 sleep 300
-root                 17300 sudo -b sleep 301
-root                 17301 sudo -b sleep 301
-root                 17302 sleep 301
+learner              21163 sleep 300
+root                 21165 sudo -b sleep 301
+root                 21166 sudo -b sleep 301
+root                 21167 sleep 301
 learner$ kill $(pgrep -x -u root sleep)
--bash: kill: (17302) - Operation not permitted
+-bash: kill: (21167) - Operation not permitted
 learner$ echo "종료 코드 $?"
 종료 코드 1
 learner$ sudo pkill -x -u root sleep
@@ -197,6 +197,66 @@ learner$ sleep 1; ps -eo user:20,pid,args | grep "[s]leep 30"
 
 **sudo를 쓰는 범위:** 여기서 sudo가 필요했던 일은 계정·그룹 만들기, `/srv` 아래 첫 디렉토리 만들기, 소유자 바꾸기, root 프로세스 다루기뿐입니다. 프로그램을 습관처럼 sudo로 실행하면 그 프로그램의 실수나 결함이 서버 전체에 미칩니다. 게다가 root는 권한 검사를 대부분 건너뛰므로 권한 설정이 잘못되어도 드러나지 않습니다.
 
-## 6. AI의 도움을 받은 부분
+## 6. 한 걸음 더: 공유 디렉토리에서 남의 파일 지키기
+
+2번에서 "디렉토리에 쓸 수 있으면 지울 수 있다"를 확인했습니다. 그렇다면 `shared`에서는 **팀원이 다른 사람의 파일도 지울 수 있습니다.** `root`가 만든 읽기 전용 파일로 확인했습니다.
+
+```text
+learner$ sudo sh -c 'echo "중요한 공지" > /srv/practice/shared/notice.txt; chmod 444 /srv/practice/shared/notice.txt'
+learner$ sudo ls -l /srv/practice/shared/notice.txt
+-r--r--r-- 1 root devteam 17 Dec 25 07:30 /srv/practice/shared/notice.txt
+learner$ su - devuser
+Password: 
+devuser$ rm -f /srv/practice/shared/notice.txt
+devuser$ echo "종료 코드 $?"
+종료 코드 0
+devuser$ ls /srv/practice/shared
+memo.txt
+devuser$ exit
+logout
+```
+
+읽기 전용이고 주인도 다른 파일이 지워졌습니다. 스티키 비트(`+t`)를 켜고 다시 했습니다.
+
+```text
+learner$ sudo chmod +t /srv/practice/shared
+learner$ sudo ls -ld /srv/practice/shared
+drwxrws--T 2 root devteam 4096 Dec 25 07:30 /srv/practice/shared
+learner$ sudo sh -c 'echo "중요한 공지" > /srv/practice/shared/notice.txt; chmod 444 /srv/practice/shared/notice.txt'
+learner$ su - devuser
+Password: 
+devuser$ rm -f /srv/practice/shared/notice.txt
+rm: cannot remove '/srv/practice/shared/notice.txt': Operation not permitted
+devuser$ echo "종료 코드 $?"
+종료 코드 1
+devuser$ rm /srv/practice/shared/memo.txt && echo "내 파일은 지워짐"
+내 파일은 지워짐
+devuser$ exit
+logout
+learner$ sudo rm /srv/practice/shared/notice.txt
+learner$ sudo chmod -t /srv/practice/shared
+```
+
+스티키 비트가 있으면 디렉토리에 쓸 수 있어도 **파일의 주인, 디렉토리의 주인, root만** 지울 수 있습니다. 거부 문구도 `Permission denied`가 아니라 `Operation not permitted`로 다릅니다. 누구나 쓰는 `/tmp`가 `drwxrwxrwt`인 이유가 이것입니다.
+
+| 원하는 것 | 설정 |
+|---|---|
+| 아무도 못 지우게 | 디렉토리의 `w`를 뺌 (2번) |
+| 팀원만 쓰되 서로의 파일은 못 지우게 | `3770` (setgid 2 + 스티키 1) |
+| 팀원끼리 자유롭게 고치고 지우게 | `2770` (지금 설정) |
+
+## 7. 자주 하는 실수: chmod 777
+
+거부가 나올 때 `777`로 바꾸면 대부분 해결됩니다. 하지만 원인을 찾은 것이 아니라 문을 모두 연 것입니다. 서버의 모든 계정과, 침입자가 빼앗은 어떤 계정이든 읽고 고치고 지울 수 있습니다. 이번 실습에서는 필요한 자리에 필요한 권한만 더했습니다.
+
+| 막힌 일 | 777 대신 |
+|---|---|
+| 내가 내 파일을 못 읽음 | `chmod u+r` |
+| 팀원이 못 씀 | 그룹을 `devteam`으로 바꾸고 `chmod g+w` |
+| 프로그램이 못 읽음 | 그 프로그램의 실행 계정을 확인(5번)하고 그 계정이 속한 그룹에만 `r` |
+
+이것이 최소 권한 원칙입니다. 자기 일에 필요한 만큼만 주면, 실수나 사고가 나도 그 계정이 할 수 있는 일까지만 망가집니다.
+
+## 8. AI의 도움을 받은 부분
 
 명령어 구성, 실행, 이 문서의 초안을 AI(Claude)와 함께 작성했고, 출력은 모두 실제로 실행해 얻은 원문입니다.

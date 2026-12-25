@@ -4,8 +4,8 @@
 
 ```text
 learner$ ls -ld /srv/practice /srv/practice/shared
-drwxr-xr-x 4 learner learner 4096 Dec 25 06:33 /srv/practice
-drwxrws--- 2 root    devteam 4096 Dec 25 06:33 /srv/practice/shared
+drwxr-xr-x 4 learner learner 4096 Dec 25 07:30 /srv/practice
+drwxrws--- 2 root    devteam 4096 Dec 25 07:30 /srv/practice/shared
 learner$ id learner; id devuser; id guestuser
 uid=30033(learner) gid=30033(learner) groups=30033(learner)
 uid=30034(devuser) gid=30035(devuser) groups=30035(devuser),30034(devteam)
@@ -42,7 +42,6 @@ touch: cannot touch '/srv/practice/b.txt': Permission denied
 devuser$ cd /srv/practice && pwd
 /srv/practice
 devuser$ ls /srv/practice/shared
-memo.txt
 devuser$ touch /srv/practice/shared/b.txt && echo 됨
 됨
 devuser$ cd /srv/practice/shared && pwd
