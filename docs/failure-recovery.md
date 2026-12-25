@@ -18,12 +18,12 @@ learner$ echo "종료 코드 $?"
 
 ```text
 learner$ ls -l report.txt
----------- 1 learner learner 21 Dec 25 07:30 report.txt
+---------- 1 learner learner 21 Dec 25 07:36 report.txt
 learner$ chmod u+r report.txt
 learner$ cat report.txt
 이번 달 정산표
 learner$ ls -l report.txt
--r-------- 1 learner learner 21 Dec 25 07:30 report.txt
+-r-------- 1 learner learner 21 Dec 25 07:36 report.txt
 ```
 
 소유자 자리에 `r`이 없어서 거부됐습니다. **내가 만든 파일이라도 소유자 자리에 r이 없으면 읽지 못합니다.** 다만 소유자는 언제든 `chmod`로 되돌릴 수 있습니다.
@@ -51,14 +51,14 @@ learner$ echo "종료 코드 $?"
 
 ```text
 learner$ ls -l run.sh
--rw-r--r-- 1 learner learner 19 Dec 25 07:30 run.sh
+-rw-r--r-- 1 learner learner 19 Dec 25 07:36 run.sh
 learner$ chmod u+x run.sh
 learner$ ./run.sh
 learner
 learner$ echo "종료 코드 $?"
 종료 코드 0
 learner$ ls -l run.sh
--rwxr--r-- 1 learner learner 19 Dec 25 07:30 run.sh
+-rwxr--r-- 1 learner learner 19 Dec 25 07:36 run.sh
 ```
 
 읽기 권한은 남아 있는데(`-rw-r--r--`) `x`가 어디에도 없어서 거부됐습니다. 종료 코드 **126**은 "파일은 찾았지만 실행할 수 없다"는 뜻입니다. 파일을 아예 못 찾으면 127이므로, 이 숫자만으로도 오타와 권한 문제를 구분할 수 있습니다.
@@ -81,10 +81,10 @@ cat: vault/key.txt: Permission denied
 
 ```text
 learner$ ls -ld vault
-drw-r--r-- 2 learner learner 4096 Dec 25 07:30 vault
+drw-r--r-- 2 learner learner 4096 Dec 25 07:36 vault
 learner$ chmod u+x vault
 learner$ ls -ld vault
-drwxr--r-- 2 learner learner 4096 Dec 25 07:30 vault
+drwxr--r-- 2 learner learner 4096 Dec 25 07:36 vault
 learner$ cat vault/key.txt
 열려라
 learner$ cd vault && pwd
@@ -150,7 +150,7 @@ learner$ cat report.txt vault/key.txt
 learner$ echo "누가 읽을 수 있을까" > odd.txt
 learner$ chmod 004 odd.txt
 learner$ ls -l odd.txt
--------r-- 1 learner learner 28 Dec 25 07:30 odd.txt
+-------r-- 1 learner learner 28 Dec 25 07:36 odd.txt
 learner$ cat odd.txt
 cat: odd.txt: Permission denied
 learner$ sudo -u guestuser cat /srv/practice/odd.txt

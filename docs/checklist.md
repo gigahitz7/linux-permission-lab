@@ -29,7 +29,7 @@ learner
 learner$ sudo mkdir /srv/practice
 learner$ sudo chown learner:learner /srv/practice
 learner$ ls -ld /srv/practice
-drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 /srv/practice
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:36 /srv/practice
 learner$ sudo groupadd devteam
 learner$ sudo useradd -m -s /bin/bash -G devteam devuser
 learner$ sudo useradd -m -s /bin/bash guestuser
@@ -61,8 +61,8 @@ learner$ cd /srv/practice
 learner$ echo "지우지 마세요" > notice.txt
 learner$ chmod 444 notice.txt
 learner$ ls -ld . notice.txt
-drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 .
--r--r--r-- 1 learner learner   20 Dec 25 07:30 notice.txt
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:36 .
+-r--r--r-- 1 learner learner   20 Dec 25 07:36 notice.txt
 learner$ rm -f notice.txt
 learner$ echo "종료 코드 $?"
 종료 코드 0
@@ -77,14 +77,14 @@ learner$ echo "지우지 마세요" > notice.txt
 learner$ chmod 444 notice.txt
 learner$ chmod 555 /srv/practice
 learner$ ls -ld . notice.txt
-dr-xr-xr-x 2 learner learner 4096 Dec 25 07:30 .
--r--r--r-- 1 learner learner   20 Dec 25 07:30 notice.txt
+dr-xr-xr-x 2 learner learner 4096 Dec 25 07:36 .
+-r--r--r-- 1 learner learner   20 Dec 25 07:36 notice.txt
 learner$ rm -f notice.txt
 rm: cannot remove 'notice.txt': Permission denied
 learner$ echo "종료 코드 $?"
 종료 코드 1
 learner$ ls -l notice.txt
--r--r--r-- 1 learner learner 20 Dec 25 07:30 notice.txt
+-r--r--r-- 1 learner learner 20 Dec 25 07:36 notice.txt
 ```
 
 쓰기 권한을 되돌리고 정리했습니다.
@@ -92,7 +92,7 @@ learner$ ls -l notice.txt
 ```text
 learner$ chmod 755 /srv/practice
 learner$ ls -ld /srv/practice
-drwxr-xr-x 2 learner learner 4096 Dec 25 07:30 /srv/practice
+drwxr-xr-x 2 learner learner 4096 Dec 25 07:36 /srv/practice
 learner$ rm -f notice.txt
 ```
 
@@ -123,7 +123,7 @@ learner$ sudo mkdir /srv/practice/shared
 learner$ sudo chgrp devteam /srv/practice/shared
 learner$ sudo chmod 2770 /srv/practice/shared
 learner$ ls -ld /srv/practice/shared
-drwxrws--- 2 root devteam 4096 Dec 25 07:30 /srv/practice/shared
+drwxrws--- 2 root devteam 4096 Dec 25 07:36 /srv/practice/shared
 ```
 
 그룹 안 계정 `devuser`
@@ -136,7 +136,7 @@ devuser$ cat /srv/practice/shared/memo.txt
 팀 회의는 10시
 devuser$ ls -l /srv/practice/shared
 total 4
--rw-rw-r-- 1 devuser devteam 20 Dec 25 07:30 memo.txt
+-rw-rw-r-- 1 devuser devteam 20 Dec 25 07:36 memo.txt
 devuser$ exit
 logout
 ```
@@ -163,7 +163,7 @@ learner$ su - devuser
 Password: 
 devuser$ ls -l /srv/practice/shared
 total 4
--rw-rw-r-- 1 devuser devteam 20 Dec 25 07:30 memo.txt
+-rw-rw-r-- 1 devuser devteam 20 Dec 25 07:36 memo.txt
 devuser$ exit
 logout
 ```
@@ -172,19 +172,53 @@ logout
 - **소유자를 `root`로 둔 이유:** 소유자를 `learner`로 하면 그룹 밖인 `learner`도 소유자 자리로 들어올 수 있습니다. 그룹 구성원만 쓰게 하려고 바꾸지 않았습니다.
 - **2770의 2(setgid):** 이 디렉토리 안에 만든 파일의 그룹이 저절로 `devteam`이 됩니다. 위에서 `memo.txt`의 그룹이 `devuser`가 아니라 `devteam`인 이유입니다. 이 설정이 없으면 새 파일이 만든 사람의 개인 그룹에 속해 팀원이 함께 쓰기 어렵습니다.
 
+### 팀원이 늘어나면
+
+새 팀원 `newbie`가 들어오고 나가는 상황을 해 봤습니다. 디렉토리의 권한은 한 번도 건드리지 않았습니다.
+
+```text
+learner$ sudo useradd -m -s /bin/bash newbie
+learner$ sudo -u newbie ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+learner$ sudo usermod -aG devteam newbie
+learner$ sudo -u newbie ls /srv/practice/shared
+memo.txt
+learner$ sudo gpasswd -d newbie devteam
+Removing user newbie from group devteam
+learner$ sudo -u newbie ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+learner$ getent group devteam
+devteam:x:30034:devuser
+learner$ sudo userdel -r newbie 2>/dev/null
+```
+
+권한을 **사람이 아니라 역할(그룹)** 에 주었기 때문에, 사람이 바뀌어도 그룹의 구성원 명단만 고치면 됩니다.
+
+| 팀원 20명, 공유 디렉토리 5개일 때 | 사람마다 권한을 주면 | 그룹에 주면 (지금) |
+|---|---|---|
+| 새 팀원이 들어옴 | 디렉토리 5곳을 각각 설정 | `usermod -aG` 한 번 |
+| 팀원이 나감 | 5곳에서 각각 빼야 함. 한 곳만 빠뜨려도 계속 들어올 수 있음 | `gpasswd -d` 한 번이면 5곳 모두 막힘 |
+| 누가 볼 수 있는지 확인 | 디렉토리마다 살펴봄 | `getent group devteam` 한 줄 |
+| 새 디렉토리를 만듦 | 20명을 모두 등록 | 그룹을 `devteam`으로 정하면 끝 |
+
+- 소유자 자리는 하나뿐이라 여러 사람에게 줄 수 없고, 기타 자리에 열면 서버의 모든 계정에 열립니다. 여러 명에게만 열려면 그룹이 맞습니다.
+- 읽기만 할 사람과 고칠 사람이 나뉘면 그룹도 둘로 나눕니다. 디렉토리 하나에 그룹은 하나만 붙으므로, 이때는 접근 제어 목록(`setfacl`)이 필요합니다.
+- 이미 로그인해 있던 사람은 다시 로그인해야 바뀐 소속이 적용됩니다. 소속은 로그인할 때 정해집니다.
+- `usermod`에서 `-a`를 빠뜨리면 원래 속해 있던 다른 그룹에서 빠지므로 조심해야 합니다.
+
 ## 5. 프로세스의 실행 계정
 
 ```text
 learner$ sleep 300 &
-[1] 21163
+[1] 21660
 learner$ sudo -b sleep 301
 learner$ ps -eo user:20,pid,args | grep "[s]leep 30"
-learner              21163 sleep 300
-root                 21165 sudo -b sleep 301
-root                 21166 sudo -b sleep 301
-root                 21167 sleep 301
+learner              21660 sleep 300
+root                 21662 sudo -b sleep 301
+root                 21663 sudo -b sleep 301
+root                 21664 sleep 301
 learner$ kill $(pgrep -x -u root sleep)
--bash: kill: (21167) - Operation not permitted
+-bash: kill: (21664) - Operation not permitted
 learner$ echo "종료 코드 $?"
 종료 코드 1
 learner$ sudo pkill -x -u root sleep
@@ -204,7 +238,7 @@ learner$ sleep 1; ps -eo user:20,pid,args | grep "[s]leep 30"
 ```text
 learner$ sudo sh -c 'echo "중요한 공지" > /srv/practice/shared/notice.txt; chmod 444 /srv/practice/shared/notice.txt'
 learner$ sudo ls -l /srv/practice/shared/notice.txt
--r--r--r-- 1 root devteam 17 Dec 25 07:30 /srv/practice/shared/notice.txt
+-r--r--r-- 1 root devteam 17 Dec 25 07:36 /srv/practice/shared/notice.txt
 learner$ su - devuser
 Password: 
 devuser$ rm -f /srv/practice/shared/notice.txt
@@ -221,7 +255,7 @@ logout
 ```text
 learner$ sudo chmod +t /srv/practice/shared
 learner$ sudo ls -ld /srv/practice/shared
-drwxrws--T 2 root devteam 4096 Dec 25 07:30 /srv/practice/shared
+drwxrws--T 2 root devteam 4096 Dec 25 07:36 /srv/practice/shared
 learner$ sudo sh -c 'echo "중요한 공지" > /srv/practice/shared/notice.txt; chmod 444 /srv/practice/shared/notice.txt'
 learner$ su - devuser
 Password: 
